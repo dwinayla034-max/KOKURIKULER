@@ -1,0 +1,176 @@
+// =================================================================
+// 1. DATA SUMBER & STRUKTUR LOKALISASI
+// =================================================================
+
+const cultureData = [
+    { 
+        nama: "Tari Saman", 
+        tipe: "Seni Pertunjukan", 
+        provinsi: "Aceh", 
+        kabupaten: "Gayo Lues", 
+        deskripsiSingkat: "Tari seribu tangan dari Suku Gayo.",
+        fotoUrl: "tari-piring.jpg.jpeg"
+    },
+    { 
+        nama: "Bakar Batu", 
+        tipe: "Ritual Adat", 
+        provinsi: "Papua Pegunungan", 
+        kabupaten: "Wamena", 
+        deskripsiSingkat: "Tradisi memasak bersama menggunakan batu yang dipanaskan.",
+        fotoUrl: "images/bakarbatu.jpg"
+    },
+    { 
+        nama: "Reog Ponorogo", 
+        tipe: "Seni Pertunjukan", 
+        provinsi: "Jawa Timur", 
+        kabupaten: "Ponorogo", 
+        deskripsiSingkat: "Tarian tradisional dengan topeng singa raksasa (Singa Barong).",
+        fotoUrl: "images/reog.jpg"
+    },
+    { 
+        nama: "Upacara Adat Rambu Solo'", 
+        tipe: "Ritual Adat", 
+        provinsi: "Sulawesi Selatan", 
+        kabupaten: "Tana Toraja", 
+        deskripsiSingkat: "Ritual pemakaman Toraja yang mewah untuk menghormati orang meninggal.",
+        fotoUrl: "images/rambusolo.jpg"
+    },
+    { 
+        nama: "Nasi Tumpeng", 
+        tipe: "Kuliner Filosofis", 
+        provinsi: "Jawa Barat", 
+        kabupaten: "Bandung", 
+        deskripsiSingkat: "Nasi berbentuk kerucut yang melambangkan gunung, sering digunakan dalam perayaan.",
+        fotoUrl: "images/tumpeng.jpg"
+    },
+    { 
+        nama: "Gudeg", 
+        tipe: "Kuliner Filosofis", 
+        provinsi: "DI Yogyakarta", 
+        kabupaten: "Kota Yogyakarta", 
+        deskripsiSingkat: "Makanan khas dari nangka muda yang dimasak dengan santan dan gula jawa.",
+        fotoUrl: "images/gudeg.jpg"
+    },
+    { 
+        nama: "Karapan Sapi", 
+        tipe: "Ritual Adat", 
+        provinsi: "Jawa Timur", 
+        kabupaten: "Madura", 
+        deskripsiSingkat: "Lomba pacuan sapi yang populer di Pulau Madura.",
+        fotoUrl: "images/karapan.jpg"
+    },
+];
+
+// Map untuk menyimpan struktur Provinsi -> [Kabupaten]
+let localizationMap = new Map();
+// Cache elemen DOM untuk efisiensi
+const DOM = {
+    listContainer: document.getElementById('culture-list'),
+    loadingMessage: document.getElementById('loading-message'),
+    noResultsMessage: document.getElementById('no-results'),
+    searchInput: document.getElementById('searchInput'),
+    filterTipe: document.getElementById('filterTipe'),
+    filterProvinsi: document.getElementById('filterProvinsi'),
+    filterKabupaten: document.getElementById('filterKabupaten'),
+    searchButton: document.querySelector('.search-bar button'),
+};
+
+// =================================================================
+// 2. FUNGSI DOM DINAMIS (Pembuatan Kartu & Rendering)
+// =================================================================
+
+/**
+ * Membuat elemen kartu (div.culture-item) untuk satu warisan.
+ * @param {object} warisan - Objek data warisan.
+ */
+function createCultureItem(warisan) {
+    const item = document.createElement('div');
+    item.classList.add('culture-item');
+    item.setAttribute('data-provinsi', warisan.provinsi);
+    item.setAttribute('data-tipe', warisan.tipe);
+    
+    // FOTO (IMG)
+    const image = document.createElement('img');
+    image.classList.add('culture-image');
+    image.src = warisan.fotoUrl;
+    image.alt = `Foto ${warisan.nama}`;
+    item.appendChild(image);
+    
+    // INFO
+    const info = document.createElement('div');
+    info.classList.add('culture-info');
+    info.innerHTML = `
+        <h2>${warisan.nama}</h2>
+        <p class="tipe">Tipe: <strong>${warisan.tipe}</strong></p>
+        <p class="lokasi">Lokasi: <strong>${warisan.kabupaten}, ${warisan.provinsi}</strong></p>
+        <p class="deskripsi-singkat">${warisan.deskripsiSingkat}</p>
+        <button class="read-more">Lihat Detail</button>
+    `;
+
+    item.appendChild(info);
+    return item;
+}
+
+/**
+ * Merender daftar warisan yang difilter ke DOM.
+ * @param {Array<object>} data - Data warisan yang sudah difilter.
+ */
+function renderCultureList(data) {
+    // Sembunyikan pesan loading
+    DOM.loadingMessage.style.display = 'none';
+
+    // Gunakan DocumentFragment untuk DOM manipulation yang lebih cepat (batch update)
+    const fragment = document.createDocumentFragment();
+
+    data.forEach(warisan => {
+        fragment.appendChild(createCultureItem(warisan));
+    });
+
+    // Bersihkan kontainer sebelum menambahkan item baru
+    DOM.listContainer.innerHTML = ''; 
+    DOM.listContainer.appendChild(fragment);
+
+    // Tampilkan/Sembunyikan pesan 'Tidak ada hasil'
+    DOM.noResultsMessage.style.display = data.length === 0 ? 'block' : 'none';
+}
+
+
+// =================================================================
+// 3. LOGIKA FILTER DROPDOWN
+// =================================================================
+
+/**
+ * Mengisi dropdown select dengan data.
+ */
+function populateSelect(selectElement, items, defaultValue, defaultText) {
+    // Kosongkan dan atur opsi default
+    selectElement.innerHTML = `<option value="${defaultValue}">${defaultText}</option>`;
+    
+    items.forEach(item => {
+        const option = document.createElement('option');
+        option.value = item;
+        option.textContent = item;
+        selectElement.appendChild(option);
+    });
+}
+
+/**
+ * Mengumpulkan data Provinsi dan Kabupaten/Kota ke dalam localizationMap.
+ */
+function collectLocalizationData() {
+    cultureData.forEach(item => {
+        if (!localizationMap.has(item.provinsi)) {
+            localizationMap.set(item.provinsi, new Set());
+        }
+        localizationMap.get(item.provinsi).add(item.kabupaten);
+    });
+    // Isi dropdown Provinsi setelah data dikumpulkan
+    const provinsis = [...localizationMap.keys()].sort();
+    populateSelect(DOM.filterProvinsi, provinsis, 'Semua', 'Semua Provinsi');
+}
+
+/**
+ * Memperbarui dropdown Kabupaten/Kota berdasarkan Provinsi yang dipilih.
+ * (Fungsi ini dipanggil oleh onchange di HTML)
+ */
+function updateKabupatenFilter() {

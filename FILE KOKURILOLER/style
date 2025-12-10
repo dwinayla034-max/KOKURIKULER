@@ -1,0 +1,32 @@
+/* style.css */
+
+/* ... (Gaya lainnya) ... */
+
+/* Pengaturan Grid untuk Daftar Warisan */
+.culture-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); 
+    gap: 20px;
+    padding: 20px;
+}
+
+/* Kartu Warisan */
+.culture-item {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    overflow: hidden; 
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+/* SLOT FOTO: Styling untuk tag <img> */
+.culture-image {
+    width: 100%;       /* Gambar memenuhi lebar kartu */
+    height: 200px;     /* Tinggi tetap agar seragam */
+    object-fit: cover; /* Memotong dan mengisi area tanpa distorsi */
+    display: block;
+}
+
+/* Info di bawah foto */
+.culture-info {
+    padding: 15px;
+}
